@@ -1,78 +1,59 @@
 ﻿import Book from '../models/Book.js';
+import asyncHandler from '../utils/asyncHandler.js';
 
-// @desc    Get all books
-// @route   GET /api/books
-export const getBooks = async (req, res) => {
-  try {
-    const books = await Book.find();
-    res.json({ success: true, data: books });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-};
 
-// @desc    Get single book by ID
-// @route   GET /api/books/:id
-export const getBookById = async (req, res) => {
-  try {
-    const book = await Book.findById(req.params.id);
-    if (!book) return res.status(404).json({ success: false, message: 'Book not found' });
-    res.json({ success: true, data: book });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-};
+export const getBooks = asyncHandler(async (req, res) => {
+  const books = await Book.find();
+  res.json({ success: true, data: books });
+});
 
-// @desc    Create a new book
-// @route   POST /api/books
-export const createBook = async (req, res) => {
-  try {
-    const book = await Book.create(req.body);
-    res.status(201).json({ success: true, data: book });
-  } catch (err) {
-    res.status(400).json({ success: false, message: err.message });
+export const getBookById = asyncHandler(async (req, res) => {
+  const book = await Book.findById(req.params.id);
+  if (!book) {
+    res.status(404);
+    throw new Error('Book not found');
   }
-};
+  res.json({ success: true, data: book });
+});
 
-// @desc    Update a book by ID
-// @route   PUT /api/books/:id
-export const updateBook = async (req, res) => {
-  try {
-    const book = await Book.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true,
-    });
-    if (!book) return res.status(404).json({ success: false, message: 'Book not found' });
-    res.json({ success: true, data: book });
-  } catch (err) {
-    res.status(400).json({ success: false, message: err.message });
-  }
-};
 
-// @desc    Delete a book by ID
-// @route   DELETE /api/books/:id
-export const deleteBook = async (req, res) => {
-  try {
-    const book = await Book.findByIdAndDelete(req.params.id);
-    if (!book) return res.status(404).json({ success: false, message: 'Book not found' });
-    res.json({ success: true, message: 'Book deleted', data: book });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-};
+export const createBook = asyncHandler(async (req, res) => {
+  const book = await Book.create(req.body);
+  res.status(201).json({ success: true, data: book });
+});
 
-// @desc    Search books by title or author
-// @route   GET /api/books/search?q=orwell
-export const searchBooks = async (req, res) => {
-  try {
-    const q = (req.query.q || '').trim();
-    if (!q) return res.status(400).json({ success: false, message: 'Query q is required' });
-    const safe = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const books = await Book.find({
-      $or: [{ title: new RegExp(safe, 'i') }, { author: new RegExp(safe, 'i') }],
-    });
-    res.json({ success: true, count: books.length, data: books });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+export const updateBook = asyncHandler(async (req, res) => {
+  const book = await Book.findByIdAndUpdate(req.params.id, req.body, {
+    new: true,
+    runValidators: true,
+  });
+  if (!book) {
+    res.status(404);
+    throw new Error('Book not found');
   }
-};
+  res.json({ success: true, data: book });
+});
+
+
+export const deleteBook = asyncHandler(async (req, res) => {
+  const book = await Book.findByIdAndDelete(req.params.id);
+  if (!book) {
+    res.status(404);
+    throw new Error('Book not found');
+  }
+  res.json({ success: true, message: 'Book deleted', data: book });
+});
+
+
+export const searchBooks = asyncHandler(async (req, res) => {
+  const q = (req.query.q || '').trim();
+  if (!q) {
+    res.status(400);
+    throw new Error('Query q is required');
+  }
+  const safe = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const books = await Book.find({
+    $or: [{ title: new RegExp(safe, 'i') }, { author: new RegExp(safe, 'i') }],
+  });
+  res.json({ success: true, count: books.length, data: books });
+});
